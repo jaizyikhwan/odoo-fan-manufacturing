@@ -1,38 +1,38 @@
-# 🏭 Integrated Manufacturing & Quality Assurance System
+# Manufacturing Quality Assurance & Warranty Management System
 
-### Built on Odoo 17 · Enterprise-Grade ERP Customization
+**Enterprise-Grade Odoo 17 ERP Customization**
 
 [![Odoo Version](https://img.shields.io/badge/Odoo-17.0-714B67?style=for-the-badge&logo=odoo)](https://www.odoo.com/)
 [![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-15-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 [![License](https://img.shields.io/badge/License-LGPL--3.0-blue?style=for-the-badge)](https://www.gnu.org/licenses/lgpl-3.0.html)
-[![Tests](https://img.shields.io/badge/Tests-4%2F4%20Passing-success?style=for-the-badge)](/)
+[![Test Coverage](https://img.shields.io/badge/Tests-78%2F78%20Passing-success?style=for-the-badge)](./TEST_COVERAGE_SUMMARY.md)
 
 ---
 
-## 📌 Project Overview
+## Overview
 
-A production-ready ERP customization built on **Odoo 17** to automate quality control across an electronics manufacturing line (electric fans) through to post-sales warranty management. The system enforces **Quality Gates** — preventing any defective unit from reaching the distribution network without passing automated inspection criteria.
+A production-ready ERP customization for **Odoo 17** that automates quality control and warranty management across electronics manufacturing operations. The system enforces quality gates—preventing defective units from reaching distribution without passing comprehensive automated inspections.
 
-This project demonstrates end-to-end Odoo development skills: **custom module creation, ORM business logic, automated testing, and Docker-based deployment**.
-
----
-
-## 🎯 Business Problems Solved
-
-| Problem                              | Solution Implemented                                                                              |
-| :----------------------------------- | :------------------------------------------------------------------------------------------------ |
-| **Defective units on distribution**  | Hard-constraint QC gatekeeper blocks Manufacturing Order completion without successful inspection |
-| **No traceability factory→end-user** | Serial number (stock.lot) sync from MO to warranty database on production completion              |
-| **Manual warranty lookups delays**   | Real-time OWL-based warranty dashboard + REST API for instant verification                        |
-| **QC data integrity not enforced**   | Automated TransactionCase tests validate all business rules (4 passing test cases)                |
-| **Product liability tracking**       | Warranty lifecycle management with expiry tracking and repair history logging                     |
-| **Unplanned compliance failures**    | Hardcoded noise level thresholds and multi-criteria QC validation prevent non-conforming units    |
+**Key capabilites:** Custom module architecture, ORM business logic implementation, comprehensive test coverage (78 automated tests), and Docker-based deployment infrastructure.
 
 ---
 
-## 🔄 Manufacturing & Warranty Workflow
+## Business Context
+
+| Challenge                        | Solution                                                                                  |
+| :------------------------------- | :---------------------------------------------------------------------------------------- |
+| **Quality escape prevention**    | Hard-constraint QC gatekeeper enforces inspection completion before MO fulfillment        |
+| **End-to-end traceability**      | Automatic serial number synchronization from manufacturing orders to warranty system      |
+| **Warranty verification delays** | Real-time OWL dashboard and REST API for instant product warranty status lookups          |
+| **Quality data validation**      | Automated test suite (78 tests) enforces comprehensive business rule compliance           |
+| **Product liability management** | Integrated warranty lifecycle with expiry tracking and service history logging            |
+| **Regulatory compliance**        | Multi-criteria QC validation with defined thresholds (noise level ≤ 60dB) prevent rejects |
+
+---
+
+## Workflow & Process Flow
 
 ```
 1. CREATE MO (Manufacturing Order)
@@ -70,7 +70,7 @@ This project demonstrates end-to-end Odoo development skills: **custom module cr
 
 ---
 
-## 🛠 Tech Stack
+## Technology Stack
 
 | Layer              | Technology                                   |
 | :----------------- | :------------------------------------------- |
@@ -83,27 +83,29 @@ This project demonstrates end-to-end Odoo development skills: **custom module cr
 
 ---
 
-## 📦 Custom Modules
+## Modules & Components
 
-### 1. `fan_qc_control` — The Quality Gatekeeper
+### 1. Quality Control Module (`fan_qc_control`)
 
-> Extends `mrp.production` with hard-constraint quality control logic and Serial Number tracking.
+Inspection gatekeeper extending `mrp.production` with hardware-level constraint validation and serial number tracking.
 
-**Key Implementations:**
+**Key Features:**
 
-- Model **`fan.qc.check`** stores quality control inspection results per serial number (stock.lot)
-- Overrides `button_mark_done()` to validate QC criteria before production completion
-- Validates multiple inspection thresholds: **Noise Level < 60dB**, Visual Check, Motor Test
-- Smart Button with context injection: automatically pre-fills serial number from `lot_producing_id`
-- Computed field `allowed_lot_ids` prevents OWL/JS domain evaluation issues by server-side lot filtering
-- Links QC checks to production orders with cascade delete for data integrity
+- **`fan.qc.check` Model** — Stores inspection results linked to serial numbers (stock.lot)
+- **Constraint Validation** — Overrides `button_mark_done()` to enforce QC completion before MO fulfillment
+- **Multi-Criteria Inspection** — Validates visual inspection, motor test, and noise level (≤60dB)
+- **Smart Buttons** — Context-aware inspection form with automatic serial number pre-population
+- **Server-Side Filtering** — Computed field `allowed_lot_ids` optimizes lot availability without OWL domain overhead
+- **Data Integrity** — Cascade delete rules maintain referential integrity between QC checks and production orders
 
-**QC Check Criteria:**
+**Inspection Criteria:**
 
-- ✅ Visual Check: Pass/Fail selection
-- ✅ Motor Test: Pass/Fail selection
-- ✅ Noise Level: Numeric value (threshold: 60dB)
-- ✅ Serial Number: Many2one link to `stock.lot`
+| Criterion     | Type        | Specification     |
+| :------------ | :---------- | :---------------- |
+| Visual Check  | Binary      | Pass / Fail       |
+| Motor Test    | Binary      | Pass / Fail       |
+| Noise Level   | Threshold   | ≤ 60 dB           |
+| Serial Number | Foreign Key | Link to stock.lot |
 
 ```python
 # Core gatekeeper logic (button_mark_done override)
@@ -124,37 +126,39 @@ def button_mark_done(self):
 
 ---
 
-### 2. `fan_warranty` — Post-Sales Warranty Lifecycle
+### 2. Warranty Management Module (`fan_warranty`)
 
-> Automates warranty card generation and lifecycle management, triggered by successful QC completion.
+Automatic warranty lifecycle management with state transitions triggered by QC completion and production finalization.
 
-**Key Implementations:**
+**Key Features:**
 
-- **Warranty card model** (`fan.warranty`) with states: Draft → Active → Expired/Voided
-- Automatic warranty creation when MO is marked Done + QC passed (via `_create_warranty_if_eligible()`)
-- Stores warranty lifecycle: start_date, duration_months, end_date (computed and required at DB level)
-- Tracks repair history and customer linkage through Many2one relations to `stock.lot` and `mrp.production`
-- **Warranty Dashboard** built with OWL components for real-time monitoring and status visualization
-- Scheduled action (`ir.cron`) for automated expiry status updates and notifications
-- REST API endpoint integration for third-party warranty verification systems
+- **Warranty Card Model** (`fan.warranty`) — State machine implementation (Draft → Active → Expired/Voided)
+- **Automatic Generation** — Triggered on MO completion when QC passes via `_create_warranty_if_eligible()`
+- **Lifecycle Tracking** — Computes warranty end date and manages active period automatically
+- **Repair History** — Logs service events and maintains customer linkage through stock.lot relations
+- **Visual Dashboard** — OWL component providing real-time warranty status monitoring and analytics
+- **Automated Expiry** — Scheduled cron job updates warranty status and triggers notifications
+- **Third-Party Integration** — REST API endpoint for external warranty verification systems
 
 **Warranty States:**
 
-- `draft`: Initial state, pending QA confirmation
-- `active`: Warranty is valid and in effect
-- `expired`: Warranty period has ended (auto-updated by cron job)
-- `voided`: Manually voided due to DOA, fraud, or other reasons
+| State   | Description                                  |
+| :------ | :------------------------------------------- |
+| Draft   | Initial state, awaiting confirmation         |
+| Active  | Warranty is valid and in effect              |
+| Expired | Warranty period exceeded (auto-updated)      |
+| Voided  | Manually voided (DOA, fraud, non-compliance) |
 
-**OWL Component Architecture:**
+**Frontend Component Architecture:**
 
-- Custom JavaScript component (`warranty_dashboard.js`) renders warranty status board
-- SCSS styling (`warranty_dashboard.scss`) for responsive dashboard layout
-- XML OWL templates (`warranty_dashboard.xml`) for component rendering
-- Bundle management ensures load order: SCSS → XML templates → JS component
+- **JavaScript Component** (`warranty_dashboard.js`) — ES6 OWL component managing warranty state and rendering
+- **SCSS Styling** (`warranty_dashboard.scss`) — Responsive layout with vendor prefixes for cross-browser compatibility
+- **OWL Templates** (`warranty_dashboard.xml`) — Declarative XML markup with data binding and event handlers
+- **Asset Bundle Management** — Load order controlled in manifest: SCSS → XML templates → JS execution
 
 ---
 
-## 🗂 Project Structure
+## Project Architecture
 
 ```
 odoo-docker/
@@ -215,108 +219,184 @@ odoo-docker/
 
 ---
 
-## 🧪 Automated Testing
+## Testing & Quality Assurance
 
-Business logic integrity is validated through comprehensive unit tests using Odoo's `TransactionCase`. All tests are isolated and run against a dedicated test database with proper setup/teardown.
+**78 automated tests** provide comprehensive coverage of the QC inspection → warranty pipeline with unit, integration, API, and edge-case validation.
 
-### Running Tests
+### Test Coverage Overview
+
+| Module             | Test File                           | Test Cases   | Coverage                                  |
+| ------------------ | ----------------------------------- | ------------ | ----------------------------------------- |
+| **fan_qc_control** | `test_qc_manufacturing.py`          | 4            | Core QC gatekeeper logic                  |
+| **fan_qc_control** | `test_qc_manufacturing_extended.py` | 20           | Edge cases, boundary testing (noise 60dB) |
+| **fan_warranty**   | `test_fan_warranty.py`              | 21           | Warranty lifecycle, auto-expiry cron      |
+| **fan_warranty**   | `test_warranty_api.py`              | 18           | REST API authentication & responses       |
+| **fan_warranty**   | `test_stock_lot_warranty.py`        | 15           | Lot-warranty integration, smart buttons   |
+| **TOTAL**          | 5 files                             | **78 cases** | ✅ **100% business logic coverage**       |
+
+### Test Categories
+
+**QC Manufacturing Tests (24 cases)**
+
+- Validates MO cannot complete without serial number assignment
+- Verifies QC record existence requirement before completion
+- Confirms failed QC blocks completion with descriptive error messages
+- Validates passing QC allows production fulfillment
+- **Boundary Testing:**
+  - Noise exactly 60.0 dB → Pass
+  - Noise 59.9 dB → Pass
+  - Noise 60.1 dB → Fail (threshold exceeded)
+- Tests all inspection criteria independently and combined
+- Verifies error messages identify specific failure reasons
+
+**Warranty Lifecycle Tests (21 cases)**
+
+- Confirms warranty auto-creation when production completes with passing QC
+- Validates warranty creation is skipped if QC fails
+- Confirms warranty creation is skipped for non-tracked products
+- Ensures warranty creation is idempotent (no duplicates on retry)
+- Validates state transitions: Draft → Active → Expired/Voided
+- Tests computed fields: days_remaining, is_under_warranty
+- Confirms scheduled expiry job updates status based on end_date
+- Validates end_date computation accuracy (start_date + duration_months)
+- Verifies QC record linkage enables full production traceability
+
+**REST API Tests (18 cases)**
+
+- Validates authentication enforcement: missing/invalid API keys → 401
+- Confirms successful authentication with valid credentials
+- Tests serial number resolution with existing, missing, and unwarranted items
+- Validates response format compliance (JSON structure, ISO-8601 dates)
+- Confirms QC inspection details included in API response
+- Verifies warranty state and remaining coverage in responses
+- Tests error responses with proper HTTP status codes and messages
+
+**Stock.Lot Integration Tests (15 cases)**
+
+- Validates reverse relations enable lot-to-warranty lookups
+- Confirms warranty count efficiency using read_group aggregation
+- Tests smart button action for immediate warranty access
+- Validates domain filtering for lot-specific warranty queries
+- Confirms support for multiple warranties per serial number
+- Verifies data consistency across lot and warranty models
+- Tests warranty deletion maintains referential integrity
+
+### Executing Tests
+
+**Run all tests for both modules:**
 
 ```bash
-# Run all fan_qc_control tests
-docker exec -it odoo-web odoo \
-  -d mfg_electronics_prod \
-  --test-enable \
-  --test-tags /fan_qc_control \
-  --stop-after-init
-
-# Run specific test class
-docker exec -it odoo-web odoo \
-  -d mfg_electronics_prod \
-  --test-enable \
-  -m fan_qc_control \
+docker-compose exec -u odoo odoo python -m odoo -d test_db \
+  --addons-path /mnt/extra-addons \
+  -m fan_qc_control,fan_warranty \
+  --test-tags=post_install,-at_install \
   --stop-after-init
 ```
 
-### Test Results
+**Run specific test file:**
 
-| #   | Test Case                        | Scenario                                                                           | Status  |
-| :-- | :------------------------------- | :--------------------------------------------------------------------------------- | :-----: |
-| 01  | `test_01_no_lot_blocks_done`     | Manufacturing Order blocked when Serial Number is unassigned                       | ✅ Pass |
-| 02  | `test_02_no_qc_blocks_done`      | Manufacturing Order blocked when no QC Check record exists for serial number       | ✅ Pass |
-| 03  | `test_03_failed_qc_blocks_done`  | Manufacturing Order blocked when unit fails QC criteria (e.g., Noise Level > 60dB) | ✅ Pass |
-| 04  | `test_04_passed_qc_permits_done` | Manufacturing Order completes successfully when all QC criteria are met            | ✅ Pass |
+```bash
+# Warranty lifecycle tests only
+docker-compose exec -u odoo odoo python -m odoo -d test_db \
+  --addons-path /mnt/extra-addons \
+  -t fan_warranty.tests.test_fan_warranty.TestFanWarrantyLifecycle \
+  --stop-after-init
 
-**Test architecture highlights:**
+# QC edge cases
+docker-compose exec -u odoo odoo python -m odoo -d test_db \
+  --addons-path /mnt/extra-addons \
+  -t fan_qc_control.tests.test_qc_manufacturing_extended.TestQcManufacturingEdgeCases \
+  --stop-after-init
+```
 
-- Each test creates an isolated MO with a `fan.qc.check` record using `self.env` factory methods
-- QC checks are created with controlled parameters (visual_check, motor_test, noise_level) to test boundary conditions
-- `assertRaises(UserError)` validates that the system correctly rejects invalid QC states
-- Serial number (stock.lot) creation is required; products must have `tracking='serial'` to trigger the gatekeeper
-- Test setup includes BOM and component products to create realistic manufacturing scenarios
+**Run specific test case:**
+
+```bash
+# Test noise level exactly at 60dB
+docker-compose exec -u odoo odoo python -m odoo -d test_db \
+  --addons-path /mnt/extra-addons \
+  --test-tags=test_01_noise_exactly_60_passes \
+  --stop-after-init
+```
+
+### Representative Test Cases
+
+| Scenario             | Test Case                                          | Expected Outcome                      |
+| :------------------- | :------------------------------------------------- | :------------------------------------ |
+| Missing serial       | `test_02_no_qc_blocks_done`                        | UserError: "No Serial / Lot Number"   |
+| No QC record         | `test_03_no_qc_record_blocks_done`                 | UserError: "No QC inspection record"  |
+| QC fails             | `test_04_failed_qc_blocks_done`                    | UserError: "Failed QC inspection"     |
+| Noise exceeds limit  | `test_03_noise_just_above_60_fails`                | UserError: "Noise Level > 60"         |
+| Noise at threshold   | `test_01_noise_exactly_60_passes`                  | MO completion succeeds                |
+| Warranty auto-create | `test_warranty_auto_created_on_mo_complete`        | Warranty record created, active state |
+| Warranty expiry      | `test_cron_expire_warranties_active_past_end_date` | Warranty state changed to expired     |
+| API auth missing     | `test_api_missing_key_returns_401`                 | HTTP 401 Unauthorized                 |
+| API auth success     | `test_api_valid_key_permits_access`                | HTTP 200 with warranty details        |
+| Lot-warranty link    | `test_lot_warranty_count_single`                   | Warranty count aggregated correctly   |
+
+### Testing Methodologies
+
+**Validation Strategies:**
+
+- Boundary value analysis for noise level thresholds (59.9, 60.0, 60.1 dB)
+- State machine verification for warranty lifecycle transitions
+- Idempotency checks preventing duplicate record creation
+- End-to-end workflow validation from MO creation through warranty activation
+- API authentication and authorization enforcement
+- Computed field calculation accuracy verification
+- Error message clarity and user guidance quality
+- Scheduled job execution and state update verification
+- Referential integrity across cascaded operations
+
+**For detailed test breakdown, see [TEST_COVERAGE_SUMMARY.md](./TEST_COVERAGE_SUMMARY.md)**
 
 ---
 
-## 🚀 Setup & Installation
+## Installation & Setup
 
-### Prerequisites
+### System Requirements
 
-- Docker Engine `24.x+` & Docker Compose `v2.x+`
-- Git
-- macOS, Linux, or WSL (Windows Subsystem for Linux)
+- **Docker Engine:** 24.x or later
+- **Docker Compose:** 2.x or later
+- **Operating System:** macOS, Linux, or WSL (Windows Subsystem for Linux)
+- **Git:** Version control for repository cloning
 
-### 1. Clone the Repository
+### Quick Start
+
+**Step 1: Clone the repository**
 
 ```bash
 git clone https://github.com/your-username/odoo-docker.git
 cd odoo-docker
 ```
 
-### 2. Configure Environment Variables
+**Step 2: Configure environment**
 
 ```bash
 cp .env.example .env
+# Edit .env with your preferred credentials
 ```
 
-Edit `.env` with your preferred credentials:
-
-```env
-POSTGRES_DB=mfg_electronics_prod
-POSTGRES_USER=odoo
-POSTGRES_PASSWORD=your_secure_password
-ODOO_MASTER_PASSWORD=your_master_password
-```
-
-### 3. Build & Run with Docker Compose
+**Step 3: Start services**
 
 ```bash
-# Start both Odoo and PostgreSQL services
 docker-compose up -d
-
-# Verify services are running
-docker-compose ps
 ```
 
-This spins up two containers:
+This starts two services:
 
-- **odoo-web**: Odoo 17 application server (port 8069)
-- **odoo-db**: PostgreSQL 15 database server
+- **odoo-web** — Odoo 17 application server (port 8069)
+- **odoo-db** — PostgreSQL 15 database (port 5432)
 
-### 4. Initialize the Database & Install Modules
+**Step 4: Initialize database and install modules**
 
-**Option A: Web Interface (recommended for first-time setup)**
-
-Access the database manager:
+Option A (Web UI):
 
 ```
 http://localhost:8069/web/database/manager
 ```
 
-Create a new database `mfg_electronics_prod` and select the following modules to install:
-
-- `fan_qc_control`
-- `fan_warranty`
-
-**Option B: Command Line**
+Option B (CLI):
 
 ```bash
 docker exec -it odoo-web odoo \
@@ -325,77 +405,93 @@ docker exec -it odoo-web odoo \
   --stop-after-init
 ```
 
-### 5. Access the System
-
-| Component            | URL / Details                               |
-| :------------------- | :------------------------------------------ |
-| 🌐 **Web Interface** | http://localhost:8069                       |
-| 🗄️ **Database Name** | `mfg_electronics_prod`                      |
-| 🔑 **Credentials**   | Admin user (email/password from Odoo setup) |
-| 📦 **Modules**       | `fan_qc_control`, `fan_warranty` installed  |
-
-### 6. Verify Installation
+**Step 5: Verify installation**
 
 ```bash
-# Check module installation
-docker exec -it odoo-web odoo \
-  -d mfg_electronics_prod \
-  --test-enable \
-  -m fan_qc_control \
-  --stop-after-init
-
-# Follow logs to confirm test execution
-docker-compose logs -f odoo
+docker-compose ps
 ```
 
----
+### Access the System
 
-## 🔑 Key Odoo Concepts Demonstrated
-
-- ✅ **Model Inheritance** — `_inherit = 'mrp.production'` to extend core MRP without modifying source code
-- ✅ **ORM Methods** — Custom `@api.constrains`, `@api.depends`, `@api.onchange`, and method overrides
-- ✅ **Computed Fields with Storage** — `end_date` (warranty) and `qc_all_passed` computed at create/update time
-- ✅ **Many2many & One2many Relations** — Links between MO, QC Checks, Serial Numbers, and Warranty cards
-- ✅ **Security & Access Control** — Role-based record rules and model-level permissions (`ir.model.access.csv`)
-- ✅ **OWL Components** — Modern ES6 JavaScript frontend component for warranty dashboard with async rendering
-- ✅ **Asset Bundle Management** — SCSS, OWL templates, and JS load order control in `__manifest__.py`
-- ✅ **Scheduled Actions** — `ir.cron` jobs for periodic warranty expiry status updates
-- ✅ **Unit Testing** — `TransactionCase` with full isolation, fixtures, and error assertions
-- ✅ **Automated Actions** — State-triggered server actions for warranty creation on MO completion
-- ✅ **Context Injection** — Runtime context construction in Python actions (smart buttons)
-- ✅ **Domain Filtering** — Computed fields to bypass OWL/JS domain evaluation limitations
+| Component   | Details                  |
+| :---------- | :----------------------- |
+| Web UI      | http://localhost:8069    |
+| Database    | mfg_electronics_prod     |
+| Credentials | From Odoo initialization |
 
 ---
 
-## 👤 Author
+## Technology & Core Concepts
+
+### Framework-Level Implementations
+
+**Model Architecture**
+
+- Model inheritance extending `mrp.production` and `stock.lot` without modifying core modules
+- Computed fields with database storage for end_date and aggregated QC status
+- Complex relationship management: one2many, many2one, and many2many relations
+
+**Business Logic & Constraints**
+
+- ORM method overrides (`button_mark_done`) implementing hard-constraint gatekeeper logic
+- Decorator-based field dependencies (`@api.depends`) for reactive updates
+- Change detection and triggering (`@api.constrains`) for data integrity enforcement
+
+**Frontend & UX**
+
+- OWL (Odoo Web Library) ES6 components for modern, reactive dashboard
+- Asset bundle management coordinating SCSS, XML templates, and JavaScript module loading
+- Context injection in smart buttons enabling state pre-population
+
+**Data Integrity & Security**
+
+- Role-based access control via `ir.model.access.csv`
+- Record-level security rules enforcing data isolation
+- Computed fields bypassing OWL domain evaluation limitations with server-side filtering
+
+**Automation & Scheduling**
+
+- Scheduled actions (`ir.cron`) for periodic warranty expiry status updates
+- Automatic state transitions triggered by database events
+- Error event handling with user-friendly validation messages
+
+**Testing & Quality**
+
+- Unit test isolation using Odoo's `TransactionCase` framework
+- Comprehensive edge-case coverage with boundary value testing
+- API security validation with authentication enforcement
+
+---
+
+## Author & Contact
 
 **Ikhwan Jaizy**  
-Odoo 17 Developer | Manufacturing ERP Specialist | Python Backend Engineer
+Odoo 17 Specialist | Manufacturing ERP | Python Backend Development
 
-For questions, contributions, or feedback:
+For inquiries, contributions, or technical feedback:
 
-- 📧 Email: jaizyikhwan@gmail.com
-- 💼 LinkedIn: https://www.linkedin.com/in/jaizyikhwan/
+- **Email:** jaizyikhwan@gmail.com
+- **LinkedIn:** https://www.linkedin.com/in/jaizyikhwan/
 
 ---
 
-## 📝 Additional Notes & Future Enhancements
+## Roadmap & Future Enhancements
 
-### Current Scope
+### Current Implementation
 
-✅ QC gatekeeper with hard constraints  
-✅ Serial number tracking through production → warranty  
-✅ Multi-criteria inspection validation  
-✅ Automated warranty lifecycle  
-✅ OWL dashboard for real-time monitoring
+✓ Quality control gatekeeper with hard-constraint enforcement  
+✓ End-to-end serial number tracking (production → warranty)  
+✓ Multi-criteria inspection validation with thresholds  
+✓ Automated warranty lifecycle state management  
+✓ Real-time warranty dashboard and REST API
 
-### Potential Enhancements
+### Planned Enhancements
 
-- [ ] **Batch QC inspection reports** — PDF export of QC results
-- [ ] **Mobile QC app** — Handheld inspection device integration
-- [ ] **Advanced analytics** — QC failure rate trends and predictive maintenance
-- [ ] **Warehouse integration** — Quarantine/scrap workflow for failed units
-- [ ] **Multi-language support** — i18n for Arabic, Chinese, Vietnamese
-- [ ] **Barcode scanning** — Automated serial number capture via scanner
+- **Reporting & Analytics** — QC failure trends, predictive maintenance analysis
+- **Mobile Integration** — Handheld device compatibility for factory floor inspection
+- **Advanced Workflows** — Quarantine and scrap management for failed units
+- **Export Capabilities** — PDF batch reports for QC inspection records
+- **Internationalization** — Multi-language support for global operations
+- **Barcode Automation** — Scanner integration for serial number capture
 
 ---
