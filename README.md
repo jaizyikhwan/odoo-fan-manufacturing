@@ -348,8 +348,6 @@ docker-compose exec -u odoo odoo python -m odoo -d test_db \
 - Scheduled job execution and state update verification
 - Referential integrity across cascaded operations
 
-**For detailed test breakdown, see [TEST_COVERAGE_SUMMARY.md](./TEST_COVERAGE_SUMMARY.md)**
-
 ---
 
 ## Installation & Setup
