@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_fan_warranty_qc_user,fan.warranty QC Operator,model_fan_warranty,fan_qc_control.group_fan_qc_user,1,1,1,0
+access_fan_warranty_manager,fan.warranty Manufacturing Manager,model_fan_warranty,fan_qc_control.group_fan_manufacturing_manager,1,1,1,1

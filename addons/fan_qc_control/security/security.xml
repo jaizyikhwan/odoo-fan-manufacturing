@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+    ============================================================
+    FAN MANUFACTURING — Security Groups Definition
+    Module : fan_qc_control
+    Author : Muhammad Ikhwan Jaizy
+    Purpose: Defines the custom module category and two roles
+             for the Fan Manufacturing suite. These groups are
+             referenced by BOTH fan_qc_control and fan_warranty.
+
+    noupdate="1" is CRITICAL here:
+      - Prevents Odoo from resetting group memberships on every
+        module update/upgrade, protecting production user assignments.
+    ============================================================
+    -->
+    <data noupdate="1">
+
+        <!-- ================================================== -->
+        <!--  MODULE CATEGORY                                   -->
+        <!--  Appears as the top-level section in               -->
+        <!--  Settings > Users & Companies > Users (group list) -->
+        <!-- ================================================== -->
+        <record id="module_category_fan_manufacturing" model="ir.module.category">
+            <field name="name">Fan Manufacturing</field>
+            <field name="description">
+                Access rights for the Fan QC Control and Fan Warranty modules.
+                Manage quality control operations and warranty lifecycle.
+            </field>
+            <!--
+                sequence: Controls display order in the Settings UI.
+                100+ is conventional for custom/industry modules, keeping
+                them below core Odoo categories (Sales=10, Inventory=20, etc.)
+            -->
+            <field name="sequence">100</field>
+        </record>
+
+
+        <!-- ================================================== -->
+        <!--  ROLE 1: QC OPERATOR (User-level)                  -->
+        <!--                                                    -->
+        <!--  Permissions Philosophy (Least Privilege):         -->
+        <!--    READ   : Yes — must view all QC/warranty records -->
+        <!--    WRITE  : Yes — must edit their in-progress work  -->
+        <!--    CREATE : Yes — core job is creating QC entries   -->
+        <!--    UNLINK : No  — no destructive operations allowed -->
+        <!--                                                    -->
+        <!--  implied_ids:                                      -->
+        <!--    → base.group_user ensures this person is a      -->
+        <!--      valid Internal User with access to the Odoo   -->
+        <!--      backend (menus, chatter, etc.)                -->
+        <!-- ================================================== -->
+        <record id="group_fan_qc_user" model="res.groups">
+            <field name="name">QC Operator</field>
+            <field name="category_id"
+                   ref="module_category_fan_manufacturing"/>
+            <field name="implied_ids"
+                   eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">
+                Day-to-day quality control operators. Can create and manage
+                QC checks and warranty records. Cannot delete records or
+                access the Manufacturing Manager dashboard.
+            </field>
+        </record>
+
+
+        <!-- ================================================== -->
+        <!--  ROLE 2: MANUFACTURING MANAGER                     -->
+        <!--                                                    -->
+        <!--  Permissions Philosophy (Full Oversight):          -->
+        <!--    READ   : Yes — full visibility                   -->
+        <!--    WRITE  : Yes — correct/amend any record          -->
+        <!--    CREATE : Yes — can originate records too         -->
+        <!--    UNLINK : Yes — only role that can delete         -->
+        <!--                                                    -->
+        <!--  implied_ids:                                      -->
+        <!--    → group_fan_qc_user  (PYRAMID INHERITANCE)      -->
+        <!--      A Manager automatically receives ALL rights   -->
+        <!--      granted to a QC Operator. This means you only -->
+        <!--      need to define EXTRA Manager rights in the    -->
+        <!--      CSV (unlink=1), not duplicate the base ones.  -->
+        <!--      The chain resolves to:                        -->
+        <!--      Manager → QC User → base.group_user           -->
+        <!--                                                    -->
+        <!--  DASHBOARD NOTE:                                   -->
+        <!--    The OWL Dashboard menuitem must have:           -->
+        <!--    groups="fan_qc_control.group_fan_manufacturing_manager" -->
+        <!--    This hides the menu entirely from QC Operators. -->
+        <!-- ================================================== -->
+        <record id="group_fan_manufacturing_manager" model="res.groups">
+            <field name="name">Manufacturing Manager</field>
+            <field name="category_id"
+                   ref="module_category_fan_manufacturing"/>
+            <!--
+                implied_ids uses the (4, id) ORM command:
+                  4 = "link an existing record without unlinking others"
+                This is the correct command for Many2many additions in XML.
+            -->
+            <field name="implied_ids"
+                   eval="[(4, ref('fan_qc_control.group_fan_qc_user'))]"/>
+            <field name="comment">
+                Manufacturing Managers have full CRUD access to all Fan
+                Manufacturing records and exclusive access to the OWL
+                Analytics Dashboard. They can delete records and manage
+                the full warranty lifecycle.
+            </field>
+        </record>
+
+    </data>
+</odoo>

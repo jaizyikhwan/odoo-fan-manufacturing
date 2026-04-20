@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  KpiCard — reusable stat tile                                       -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <t t-name="fan_warranty.KpiCard">
+        <div class="fwb-kpi-card"
+             t-att-class="props.onClick ? 'fwb-kpi-card--clickable' : ''"
+             t-on-click="props.onClick ? props.onClick : ()=>{}">
+
+            <!-- Loading skeleton -->
+            <t t-if="props.loading">
+                <div class="fwb-kpi-card__skeleton">
+                    <div class="fwb-skeleton-icon"/>
+                    <div class="fwb-skeleton-line fwb-skeleton-line--lg"/>
+                    <div class="fwb-skeleton-line fwb-skeleton-line--sm"/>
+                </div>
+            </t>
+
+            <!-- Loaded content -->
+            <t t-else="">
+                <div class="fwb-kpi-card__header">
+                    <span class="fwb-kpi-card__icon"
+                          t-att-class="props.colorClass">
+                        <i t-att-class="'fa fa-fw fa-' + props.icon"/>
+                    </span>
+                    <span class="fwb-kpi-card__title">
+                        <t t-esc="props.title"/>
+                    </span>
+                </div>
+
+                <div class="fwb-kpi-card__body">
+                    <span class="fwb-kpi-card__value"
+                          t-att-class="props.colorClass">
+                        <t t-esc="props.value"/>
+                    </span>
+                    <span t-if="props.suffix"
+                          class="fwb-kpi-card__suffix">
+                        <t t-esc="props.suffix"/>
+                    </span>
+                </div>
+
+                <p t-if="props.subtitle"
+                   class="fwb-kpi-card__subtitle">
+                    <t t-esc="props.subtitle"/>
+                </p>
+
+                <div t-if="props.onClick"
+                     class="fwb-kpi-card__cta">
+                    View details <i class="fa fa-arrow-right ms-1"/>
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  WarrantyDashboard — main layout                                    -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <t t-name="fan_warranty.WarrantyDashboard">
+        <div class="fwb-dashboard o_action">
+
+            <!-- ── Header bar ──────────────────────────────────────────── -->
+            <div class="fwb-dashboard__header">
+                <div class="fwb-dashboard__header-left">
+                    <span class="fwb-dashboard__logo">
+                        <i class="fa fa-industry me-2"/>
+                    </span>
+                    <div>
+                        <h1 class="fwb-dashboard__title">
+                            Production &amp; Quality Dashboard
+                        </h1>
+                        <p class="fwb-dashboard__subtitle">
+                            Fan Manufacturing · Real-time KPIs
+                        </p>
+                    </div>
+                </div>
+                <div class="fwb-dashboard__header-right">
+                    <t t-if="state.lastRefreshed">
+                        <span class="fwb-dashboard__refresh-time">
+                            <i class="fa fa-clock-o me-1"/>
+                            Updated <t t-esc="state.lastRefreshed"/>
+                        </span>
+                    </t>
+                    <button class="btn btn-outline-secondary btn-sm fwb-refresh-btn"
+                            t-on-click="refresh"
+                            t-att-disabled="state.loading">
+                        <i t-att-class="'fa fa-refresh' + (state.loading ? ' fa-spin' : '')"/>
+                        <span class="ms-1">Refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ── Section: Production ─────────────────────────────────── -->
+            <div class="fwb-section">
+                <h2 class="fwb-section__label">
+                    <i class="fa fa-cogs me-2"/>Manufacturing
+                </h2>
+                <div class="fwb-kpi-grid">
+
+                    <KpiCard
+                        title="'Finished Today'"
+                        value="state.moFinishedToday"
+                        icon="'check-circle'"
+                        colorClass="'fwb-color--green'"
+                        loading="state.loading"
+                        subtitle="'MOs marked as Done today'"
+                        onClick.bind="openMoList"
+                    />
+
+                    <KpiCard
+                        title="'In Progress'"
+                        value="state.moInProgress"
+                        icon="'spinner'"
+                        colorClass="'fwb-color--blue'"
+                        loading="state.loading"
+                        subtitle="'Confirmed or active orders'"
+                        onClick.bind="openInProgressMoList"
+                    />
+
+                    <!-- Sparkline card — 7-day MO completion trend -->
+                    <div class="fwb-kpi-card fwb-kpi-card--wide">
+                        <t t-if="state.loading">
+                            <div class="fwb-kpi-card__skeleton">
+                                <div class="fwb-skeleton-line fwb-skeleton-line--sm"/>
+                                <div class="fwb-skeleton-sparkline"/>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="fwb-kpi-card__header">
+                                <span class="fwb-kpi-card__icon fwb-color--purple">
+                                    <i class="fa fa-fw fa-line-chart"/>
+                                </span>
+                                <span class="fwb-kpi-card__title">
+                                    7-Day Completion Trend
+                                </span>
+                            </div>
+                            <div class="fwb-sparkline-wrap">
+                                <t t-if="sparklinePath">
+                                    <svg viewBox="0 0 120 32"
+                                         class="fwb-sparkline"
+                                         preserveAspectRatio="none">
+                                        <!-- Area fill -->
+                                        <defs>
+                                            <linearGradient id="sparkGrad"
+                                                x1="0" y1="0" x2="0" y2="1">
+                                                <stop offset="0%"
+                                                      stop-color="var(--fwb-purple)"
+                                                      stop-opacity="0.25"/>
+                                                <stop offset="100%"
+                                                      stop-color="var(--fwb-purple)"
+                                                      stop-opacity="0"/>
+                                            </linearGradient>
+                                        </defs>
+                                        <polyline
+                                            t-att-points="sparklinePath"
+                                            fill="none"
+                                            stroke="var(--fwb-purple)"
+                                            stroke-width="2"
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                        />
+                                    </svg>
+                                </t>
+                                <t t-else="">
+                                    <p class="fwb-empty-sparkline">
+                                        No completions in the last 7 days.
+                                    </p>
+                                </t>
+                            </div>
+                            <div class="fwb-sparkline-labels">
+                                <t t-foreach="state.moTrend" t-as="day" t-key="day.day">
+                                    <span class="fwb-sparkline-label"
+                                          t-esc="day.day.slice(5)"/>
+                                </t>
+                            </div>
+                        </t>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ── Section: Quality Control ────────────────────────────── -->
+            <div class="fwb-section">
+                <h2 class="fwb-section__label">
+                    <i class="fa fa-check-square-o me-2"/>Quality Control
+                </h2>
+                <div class="fwb-kpi-grid">
+
+                    <!-- QC Pass Rate with radial progress ring -->
+                    <div class="fwb-kpi-card fwb-kpi-card--featured"
+                         t-on-click="openQcList">
+                        <t t-if="state.loading">
+                            <div class="fwb-kpi-card__skeleton">
+                                <div class="fwb-skeleton-ring"/>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div class="fwb-kpi-card__header">
+                                <span class="fwb-kpi-card__icon fwb-color--orange">
+                                    <i class="fa fa-fw fa-bar-chart"/>
+                                </span>
+                                <span class="fwb-kpi-card__title">
+                                    QC Pass Rate
+                                </span>
+                            </div>
+                            <div class="fwb-ring-wrap">
+                                <!-- SVG progress ring -->
+                                <svg class="fwb-ring" viewBox="0 0 80 80">
+                                    <circle class="fwb-ring__track"
+                                            cx="40" cy="40" r="34"
+                                            fill="none" stroke-width="8"/>
+                                    <circle class="fwb-ring__fill"
+                                            cx="40" cy="40" r="34"
+                                            fill="none" stroke-width="8"
+                                            stroke-linecap="round"
+                                            t-att-class="qcRateColorClass.replace('text-','fwb-ring--')"
+                                            t-attf-style="stroke-dasharray: #{(state.qcPassRate / 100 * 213.6).toFixed(1)} 213.6; transform: rotate(-90deg); transform-origin: center;"/>
+                                    <text x="40" y="44"
+                                          text-anchor="middle"
+                                          class="fwb-ring__label"
+                                          t-esc="state.qcPassRate + '%'"/>
+                                </svg>
+                            </div>
+                            <p class="fwb-kpi-card__subtitle text-center">
+                                All-time pass rate
+                            </p>
+                            <div class="fwb-kpi-card__cta">
+                                View QC records <i class="fa fa-arrow-right ms-1"/>
+                            </div>
+                        </t>
+                    </div>
+
+                    <KpiCard
+                        title="'QC Checks Today'"
+                        value="state.qcChecksToday"
+                        icon="'check-square-o'"
+                        colorClass="'fwb-color--orange'"
+                        loading="state.loading"
+                        subtitle="'Inspections logged today'"
+                        onClick.bind="openQcList"
+                    />
+
+                </div>
+            </div>
+
+            <!-- ── Section: Warranties ─────────────────────────────────── -->
+            <div class="fwb-section">
+                <h2 class="fwb-section__label">
+                    <i class="fa fa-shield me-2"/>Warranties
+                </h2>
+                <div class="fwb-kpi-grid">
+
+                    <KpiCard
+                        title="'Active Warranties'"
+                        value="state.activeWarranties"
+                        icon="'shield'"
+                        colorClass="'fwb-color--green'"
+                        loading="state.loading"
+                        subtitle="'Units currently under coverage'"
+                        onClick.bind="openWarrantyList"
+                    />
+
+                    <KpiCard
+                        title="'Expiring in 30 Days'"
+                        value="state.expiringSoon"
+                        icon="'exclamation-triangle'"
+                        colorClass="state.expiringSoon > 0 ? 'fwb-color--amber' : 'fwb-color--green'"
+                        loading="state.loading"
+                        subtitle="'Warranties expiring soon'"
+                        onClick.bind="openExpiringSoonList"
+                    />
+
+                </div>
+            </div>
+
+            <!-- ── Empty state (shown only when everything is 0 and not loading) -->
+            <t t-if="!state.loading and
+                     state.moFinishedToday === 0 and
+                     state.activeWarranties === 0 and
+                     state.qcPassRate === 0">
+                <div class="fwb-empty-state">
+                    <i class="fa fa-industry fwb-empty-state__icon"/>
+                    <h3>No production data yet</h3>
+                    <p>
+                        Complete a Manufacturing Order with a passing QC check
+                        to see your first KPIs here.
+                    </p>
+                </div>
+            </t>
+
+        </div>
+    </t>
+
+</templates>

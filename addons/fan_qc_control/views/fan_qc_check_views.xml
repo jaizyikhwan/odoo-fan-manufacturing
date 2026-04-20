@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  TREE VIEW                                                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_qc_check_tree" model="ir.ui.view">
+        <field name="name">fan.qc.check.tree</field>
+        <field name="model">fan.qc.check</field>
+        <field name="arch" type="xml">
+            <tree string="QC Checks"
+                  decoration-success="qc_passed == True"
+                  decoration-danger="qc_passed == False">
+                <field name="production_id"/>
+                <field name="lot_id"/>
+                <field name="visual_check"/>
+                <field name="motor_test"/>
+                <field name="noise_level" string="Noise (dB)"/>
+                <field name="qc_passed" string="Passed?" widget="boolean"/>
+                <field name="inspector_id"/>
+                <field name="inspection_date"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  FORM VIEW                                                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_qc_check_form" model="ir.ui.view">
+        <field name="name">fan.qc.check.form</field>
+        <field name="model">fan.qc.check</field>
+        <field name="arch" type="xml">
+            <form string="QC Inspection">
+
+                <widget name="web_ribbon"
+                        title="Passed"
+                        bg_color="bg-success"
+                        invisible="not qc_passed"/>
+                <widget name="web_ribbon"
+                        title="Failed"
+                        bg_color="bg-danger"
+                        invisible="qc_passed"/>
+
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="display_name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="References">
+                            <!--
+                                product_id: stored-computed from production_id.
+                                Must be in the view for the OWL evaluator even
+                                though it is hidden.
+                            -->
+                            <field name="product_id" invisible="1"/>
+
+                            <!--
+                                allowed_lot_ids: computed server-side — the set
+                                of lots valid for this MO (lot_producing_id +
+                                any lots from finished move lines of backorders).
+
+                                WHY a computed field instead of a domain
+                                expression like [('id', 'in', production_id
+                                .lot_producing_id.id)]?
+
+                                Odoo 17's OWL/JS evaluator cannot traverse
+                                relational chains. Dot-notation in domain strings
+                                raises "Cannot read properties of undefined" in
+                                the browser console.  Exposing a flat ID-list
+                                field allows a simple [('id', 'in', field)]
+                                check that OWL handles without error.
+                            -->
+                            <field name="allowed_lot_ids" invisible="1"/>
+
+                            <field name="production_id"
+                                   options="{'no_create': True}"/>
+
+                            <!--
+                                lot_id domain uses the flat allowed_lot_ids list.
+
+                                Pre-fill flow:
+                                  1. Smart button calls action_open_qc_checks()
+                                     which sets default_lot_id in context.
+                                  2. _onchange_production_id fires on form load
+                                     and sets lot_id = lot_producing_id.
+                                  Both mechanisms reinforce each other, so the
+                                  correct SN appears immediately with no typing.
+                            -->
+                            <field name="lot_id"
+                                   options="{'no_create': True}"
+                                   domain="[('id', 'in', allowed_lot_ids)]"/>
+                        </group>
+
+                        <group string="Inspector">
+                            <field name="inspector_id"/>
+                            <field name="inspection_date"/>
+                        </group>
+                    </group>
+
+                    <group string="Inspection Criteria">
+                        <group>
+                            <field name="visual_check"
+                                   widget="radio"
+                                   options="{'horizontal': True}"/>
+                            <field name="motor_test"
+                                   widget="radio"
+                                   options="{'horizontal': True}"/>
+                        </group>
+                        <group>
+                            <field name="noise_level"/>
+                            <field name="qc_passed" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <div class="alert alert-info" role="alert"
+                         style="margin-top:8px;">
+                        <strong>Pass criteria:</strong>
+                        Visual Check = Pass · Motor Test = Pass ·
+                        Noise Level &lt;= 60 dB
+                    </div>
+
+                    <group string="Notes">
+                        <field name="notes"
+                               nolabel="1"
+                               placeholder="Optional inspector remarks…"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  SEARCH VIEW                                                        -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_qc_check_search" model="ir.ui.view">
+        <field name="name">fan.qc.check.search</field>
+        <field name="model">fan.qc.check</field>
+        <field name="arch" type="xml">
+            <search string="Search QC Checks">
+                <field name="production_id"/>
+                <field name="lot_id"/>
+                <field name="inspector_id"/>
+                <filter name="passed" string="Passed"
+                        domain="[('qc_passed','=',True)]"/>
+                <filter name="failed" string="Failed"
+                        domain="[('qc_passed','=',False)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_mo" string="Manufacturing Order"
+                            context="{'group_by': 'production_id'}"/>
+                    <filter name="group_lot" string="Serial Number"
+                            context="{'group_by': 'lot_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  ACTION  (used by top-level menu only)                              -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="action_fan_qc_check" model="ir.actions.act_window">
+        <field name="name">QC Checks</field>
+        <field name="res_model">fan.qc.check</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_fan_qc_check_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No QC checks recorded yet.
+            </p>
+            <p>Create a new record to log an inspection result.</p>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  MENUS                                                              -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <menuitem id="menu_fan_qc_check_root"
+              name="Quality"
+              parent="mrp.menu_mrp_root"
+              sequence="25"/>
+
+    <menuitem id="menu_fan_qc_check"
+              name="QC Checks"
+              parent="menu_fan_qc_check_root"
+              action="action_fan_qc_check"
+              sequence="10"/>
+
+</odoo>

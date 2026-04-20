@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  SEQUENCE                                                           -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="seq_fan_warranty" model="ir.sequence">
+        <field name="name">Fan Warranty</field>
+        <field name="code">fan.warranty</field>
+        <field name="prefix">WTY/%(year)s/%(month)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  TREE VIEW                                                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_warranty_tree" model="ir.ui.view">
+        <field name="name">fan.warranty.tree</field>
+        <field name="model">fan.warranty</field>
+        <field name="arch" type="xml">
+            <tree string="Warranties"
+                  decoration-success="state == 'active' and end_date &gt;= current_date"
+                  decoration-warning="state == 'active' and end_date &lt; current_date"
+                  decoration-muted="state in ('expired', 'voided')"
+                  decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="customer_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="duration_months" string="Months"/>
+                <field name="days_remaining"  string="Days Left"/>
+                <field name="state"
+                       widget="badge"
+                       decoration-success="state == 'active'"
+                       decoration-warning="state == 'expired'"
+                       decoration-danger="state == 'voided'"
+                       decoration-info="state == 'draft'"/>
+                <field name="production_id" optional="hide"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  FORM VIEW                                                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_warranty_form" model="ir.ui.view">
+        <field name="name">fan.warranty.form</field>
+        <field name="model">fan.warranty</field>
+        <field name="arch" type="xml">
+            <form string="Warranty Card">
+
+                <header>
+                    <!--
+                        Warranties are created as 'active' automatically.
+                        The Draft → Active button exists only for manually
+                        created records or after a reset-to-draft.
+                    -->
+                    <button name="action_activate"
+                            string="Activate"
+                            type="object"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_void"
+                            string="Void Warranty"
+                            type="object"
+                            class="btn-danger"
+                            confirm="Void this warranty? This cannot be undone without a manager reset."
+                            invisible="state in ('voided', 'expired', 'draft')"/>
+                    <button name="action_expire"
+                            string="Mark as Expired"
+                            type="object"
+                            invisible="state != 'active'"
+                            groups="mrp.group_mrp_manager"/>
+                    <button name="action_reset_draft"
+                            string="Reset to Draft"
+                            type="object"
+                            invisible="state == 'draft'"
+                            groups="mrp.group_mrp_manager"/>
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,active,expired"/>
+                </header>
+
+                <sheet>
+                    <!-- State ribbons -->
+                    <widget name="web_ribbon" title="Active"
+                            bg_color="bg-success"
+                            invisible="state != 'active'"/>
+                    <widget name="web_ribbon" title="Expired"
+                            bg_color="bg-warning"
+                            invisible="state != 'expired'"/>
+                    <widget name="web_ribbon" title="Voided"
+                            bg_color="bg-danger"
+                            invisible="state != 'voided'"/>
+                    <widget name="web_ribbon" title="Draft"
+                            bg_color="bg-info"
+                            invisible="state != 'draft'"/>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+
+                    <!-- ── Core information ─────────────────────────────── -->
+                    <group>
+                        <group string="Unit &amp; Production">
+                            <field name="product_id" readonly="1"/>
+                            <field name="lot_id"     readonly="1"/>
+                            <field name="production_id" readonly="1"/>
+                            <field name="qc_check_id"   readonly="1"/>
+                        </group>
+                        <group string="Customer">
+                            <field name="customer_id"/>
+                        </group>
+                    </group>
+
+                    <!-- ── Dates ─────────────────────────────────────────── -->
+                    <group>
+                        <group string="Warranty Period">
+                            <field name="start_date"/>
+                            <field name="duration_months"/>
+                            <field name="end_date"/>
+                        </group>
+                        <group string="Coverage Status"
+                               invisible="state not in ('active',)">
+                            <field name="days_remaining"/>
+                        </group>
+                    </group>
+
+                    <!-- Expiry warning banners -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not (state == 'active' and days_remaining &lt; 30 and days_remaining &gt; 0)">
+                        <i class="fa fa-clock-o me-1"/>
+                        <strong>Expiring soon —</strong>
+                        This warranty expires in
+                        <field name="days_remaining" readonly="1" nolabel="1"/> days.
+                    </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not (state == 'active' and days_remaining == 0)">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <strong>Coverage has lapsed.</strong>
+                        The end date has passed. Run the expiry scheduler or
+                        manually update the status.
+                    </div>
+
+                    <!-- ── Notes ─────────────────────────────────────────── -->
+                    <group string="Internal Notes">
+                        <field name="notes" nolabel="1"
+                               placeholder="Claim history, replacement notes, special conditions…"/>
+                    </group>
+                </sheet>
+
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  SEARCH VIEW                                                        -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="view_fan_warranty_search" model="ir.ui.view">
+        <field name="name">fan.warranty.search</field>
+        <field name="model">fan.warranty</field>
+        <field name="arch" type="xml">
+            <search string="Search Warranties">
+                <field name="name"/>
+                <field name="lot_id"/>
+                <field name="product_id"/>
+                <field name="customer_id"/>
+                <field name="production_id"/>
+                <separator/>
+                <filter name="draft"   string="Draft"
+                        domain="[('state','=','draft')]"/>
+                <filter name="active"  string="Active"
+                        domain="[('state','=','active')]"/>
+                <filter name="expired" string="Expired"
+                        domain="[('state','=','expired')]"/>
+                <filter name="voided"  string="Voided"
+                        domain="[('state','=','voided')]"/>
+                <separator/>
+                <filter name="expiring_30" string="Expiring in 30 Days"
+                        domain="[('state','=','active'),
+                                 ('end_date','&lt;=', (context_today() + datetime.timedelta(days=30)).strftime('%Y-%m-%d')),
+                                 ('end_date','&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="under_warranty" string="Under Warranty"
+                        domain="[('state','=','active'),('end_date','&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_product"  string="Product"
+                            context="{'group_by':'product_id'}"/>
+                    <filter name="group_customer" string="Customer"
+                            context="{'group_by':'customer_id'}"/>
+                    <filter name="group_state"    string="Status"
+                            context="{'group_by':'state'}"/>
+                    <filter name="group_month"    string="Start Month"
+                            context="{'group_by':'start_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  ACTION                                                             -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="action_fan_warranty" model="ir.actions.act_window">
+        <field name="name">Warranties</field>
+        <field name="res_model">fan.warranty</field>
+        <field name="view_mode">tree,form</field>
+        <field name="search_view_id" ref="view_fan_warranty_search"/>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No warranty records yet.
+            </p>
+            <p>
+                Warranties are created automatically (in Active state) when a
+                QC-passed Manufacturing Order is marked as Done.
+            </p>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  MENUS  — reuse the Quality parent created by fan_qc_control        -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <menuitem id="menu_fan_warranty"
+              name="Warranties"
+              parent="fan_qc_control.menu_fan_qc_check_root"
+              action="action_fan_warranty"
+              sequence="20"/>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!--  SCHEDULED ACTION — daily expiry sweep                             -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <record id="ir_cron_expire_warranties" model="ir.cron">
+        <field name="name">Fan Warranty: Auto-expire overdue warranties</field>
+        <field name="model_id" ref="model_fan_warranty"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expire_warranties()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="numbercall">-1</field>
+        <field name="active">True</field>
+    </record>
+
+</odoo>

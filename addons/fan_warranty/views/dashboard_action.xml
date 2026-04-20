@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!--
+            ir.actions.client
+            The 'tag' value must exactly match the string passed to
+            registry.category("actions").add(...) in warranty_dashboard.js
+        -->
+        <record id="action_fan_warranty_dashboard" model="ir.actions.client">
+            <field name="name">Manufacturing Dashboard</field>
+            <field name="tag">fan_warranty_dashboard</field>
+            <field name="target">main</field>
+        </record>
+
+        <!--
+            sequence="1" places this first under the Manufacturing root menu,
+            making it the natural landing page when opening the app.
+        -->
+        <menuitem
+            id="menu_fan_warranty_dashboard"
+            name="Dashboard"
+            parent="mrp.menu_mrp_root"
+            action="action_fan_warranty_dashboard"
+            sequence="1"/>
+
+    </data>
+</odoo>

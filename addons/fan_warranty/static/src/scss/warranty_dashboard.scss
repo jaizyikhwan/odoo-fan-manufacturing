@@ -1,0 +1,434 @@
+/**
+ * warranty_dashboard.scss
+ *
+ * Scope: all rules are prefixed with .fwb- (fan-warranty-board) to avoid
+ * collisions with Odoo's own Bootstrap-based utility classes.
+ *
+ * Design direction: industrial precision — the manufacturing context calls
+ * for a confident, data-forward layout. Deep navy base with crisp white cards,
+ * sharp green/amber/red accent signals, and a monospace typeface for numbers
+ * to evoke instrument readouts.
+ */
+
+// ── Design tokens ─────────────────────────────────────────────────────────────
+
+:root {
+  --fwb-bg: #f0f2f5;
+  --fwb-card-bg: #ffffff;
+  --fwb-card-border: #e2e6ea;
+  --fwb-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  --fwb-card-radius: 12px;
+
+  --fwb-header-bg: #1a2332;
+  --fwb-header-text: #ffffff;
+  --fwb-header-sub: #8a9bb5;
+
+  --fwb-green: #28a745;
+  --fwb-blue: #007bff;
+  --fwb-orange: #fd7e14;
+  --fwb-amber: #ffc107;
+  --fwb-red: #dc3545;
+  --fwb-purple: #6f42c1;
+
+  --fwb-label-color: #6c757d;
+  --fwb-title-size: 0.8rem;
+  --fwb-value-size: 2rem;
+  --fwb-value-font: "Courier New", "Consolas", monospace;
+
+  --fwb-section-gap: 1.2rem;
+  --fwb-grid-gap: 1rem;
+}
+
+// ── Root container ────────────────────────────────────────────────────────────
+
+.fwb-dashboard {
+  background: var(--fwb-bg);
+  min-height: 100%;
+  padding-bottom: 3rem;
+  font-family: inherit;
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+
+.fwb-dashboard__header {
+  background: var(--fwb-header-bg);
+  padding: 0.8rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.fwb-dashboard__header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fwb-dashboard__logo {
+  font-size: 2rem;
+  color: var(--fwb-green);
+  line-height: 1;
+}
+
+.fwb-dashboard__title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--fwb-header-text);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.fwb-dashboard__subtitle {
+  font-size: 0.8rem;
+  color: var(--fwb-header-sub);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.fwb-dashboard__header-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.fwb-dashboard__refresh-time {
+  font-size: 0.78rem;
+  color: var(--fwb-header-sub);
+}
+
+.fwb-refresh-btn {
+  color: var(--fwb-header-sub);
+  border-color: rgba(255, 255, 255, 0.2);
+
+  &:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+// ── Sections ──────────────────────────────────────────────────────────────────
+
+.fwb-section {
+  padding: 1.75rem 2rem 0;
+}
+
+.fwb-section__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--fwb-label-color);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+// ── KPI grid ──────────────────────────────────────────────────────────────────
+
+.fwb-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--fwb-grid-gap);
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr 1fr;
+  }
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// ── KPI Card ──────────────────────────────────────────────────────────────────
+
+.fwb-kpi-card {
+  background: var(--fwb-card-bg);
+  border: 1px solid var(--fwb-card-border);
+  border-radius: var(--fwb-card-radius);
+  box-shadow: var(--fwb-card-shadow);
+  padding: 1rem 1.2rem;
+  min-height: 120px;
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+  position: relative;
+  // overflow: hidden intentionally removed — it clips subtitle/CTA text
+  // at the bottom of cards whose content is taller than the grid row minimum.
+  // The ::before accent line is inset and needs no overflow clipping.
+
+  // Subtle top-border accent
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 1.5rem;
+    right: 1.5rem;
+    height: 2px;
+    background: var(--fwb-card-border);
+    border-radius: 0 0 2px 2px;
+  }
+
+  &--clickable {
+    cursor: pointer;
+
+    &:hover {
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.11);
+      transform: translateY(-2px);
+    }
+
+    &:active {
+      transform: translateY(0);
+    }
+  }
+
+  &--wide {
+    grid-column: span 2;
+
+    @media (max-width: 480px) {
+      grid-column: span 1;
+    }
+  }
+
+  &--featured {
+    cursor: pointer;
+
+    &:hover {
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.11);
+      transform: translateY(-2px);
+    }
+  }
+}
+
+.fwb-kpi-card__header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.fwb-kpi-card__icon {
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.fwb-kpi-card__title {
+  font-size: var(--fwb-title-size);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--fwb-label-color);
+}
+
+.fwb-kpi-card__body {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  line-height: 1;
+  margin-bottom: 0.2rem;
+}
+
+.fwb-kpi-card__value {
+  font-family: var(--fwb-value-font);
+  font-size: var(--fwb-value-size);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.fwb-kpi-card__suffix {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--fwb-label-color);
+  align-self: flex-end;
+  margin-bottom: 0.2rem;
+}
+
+.fwb-kpi-card__subtitle {
+  font-size: 0.75rem;
+  color: var(--fwb-label-color);
+  margin: 0.25rem 0 0;
+}
+
+.fwb-kpi-card__cta {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fwb-blue);
+  margin-top: 0.75rem;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  .fwb-kpi-card--clickable:hover &,
+  .fwb-kpi-card--featured:hover & {
+    opacity: 1;
+  }
+}
+
+// ── Colour helpers ────────────────────────────────────────────────────────────
+
+.fwb-color--green {
+  color: var(--fwb-green) !important;
+}
+.fwb-color--blue {
+  color: var(--fwb-blue) !important;
+}
+.fwb-color--orange {
+  color: var(--fwb-orange) !important;
+}
+.fwb-color--amber {
+  color: var(--fwb-amber) !important;
+}
+.fwb-color--red {
+  color: var(--fwb-red) !important;
+}
+.fwb-color--purple {
+  color: var(--fwb-purple) !important;
+}
+
+// ── Sparkline ─────────────────────────────────────────────────────────────────
+
+.fwb-sparkline-wrap {
+  margin: 0.5rem 0;
+  height: 32px;
+}
+
+.fwb-sparkline {
+  width: 100%;
+  height: 32px;
+  display: block;
+}
+
+.fwb-sparkline-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+}
+
+.fwb-sparkline-label {
+  font-size: 0.65rem;
+  color: var(--fwb-label-color);
+}
+
+.fwb-empty-sparkline {
+  font-size: 0.75rem;
+  color: var(--fwb-label-color);
+  margin: 0;
+  line-height: 32px;
+}
+
+// ── Progress ring ─────────────────────────────────────────────────────────────
+
+.fwb-ring-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0.2rem 0;
+}
+
+.fwb-ring {
+  width: 55px;
+  height: 55px;
+}
+
+.fwb-ring__track {
+  stroke: var(--fwb-card-border);
+}
+
+.fwb-ring__fill {
+  transition: stroke-dasharray 0.6s ease;
+
+  &.fwb-ring--success {
+    stroke: var(--fwb-green);
+  }
+  &.fwb-ring--warning {
+    stroke: var(--fwb-amber);
+  }
+  &.fwb-ring--danger {
+    stroke: var(--fwb-red);
+  }
+
+  // Default when class doesn't match above
+  stroke: var(--fwb-green);
+}
+
+.fwb-ring__label {
+  font-family: var(--fwb-value-font);
+  font-size: 14px;
+  font-weight: 700;
+  fill: #343a40;
+}
+
+// ── Loading skeleton ──────────────────────────────────────────────────────────
+
+@keyframes fwb-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+%skeleton-base {
+  background: linear-gradient(90deg, #f0f2f5 25%, #e4e7eb 50%, #f0f2f5 75%);
+  background-size: 400px 100%;
+  animation: fwb-shimmer 1.4s infinite linear;
+  border-radius: 4px;
+}
+
+.fwb-kpi-card__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.25rem 0;
+}
+
+.fwb-skeleton-icon {
+  @extend %skeleton-base;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.fwb-skeleton-line {
+  @extend %skeleton-base;
+
+  &--lg {
+    height: 40px;
+    width: 70%;
+  }
+  &--sm {
+    height: 14px;
+    width: 55%;
+  }
+}
+
+.fwb-skeleton-sparkline {
+  @extend %skeleton-base;
+  height: 32px;
+  width: 100%;
+}
+
+.fwb-skeleton-ring {
+  @extend %skeleton-base;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  align-self: center;
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+
+.fwb-empty-state {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--fwb-label-color);
+}
+
+.fwb-empty-state__icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+  display: block;
+  opacity: 0.3;
+}

@@ -1,0 +1,15 @@
+# Python
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Odoo/Docker Data (Folder database & filestore)
+odoo-db-data/
+odoo-web-data/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Private Env
+.env
