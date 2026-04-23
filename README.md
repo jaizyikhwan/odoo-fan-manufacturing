@@ -19,6 +19,46 @@ A production-ready ERP customization for **Odoo 17** that automates quality cont
 
 ---
 
+## Visual Walkthrough
+
+### QC Control Module
+
+**1. Manufacturing Orders Dashboard**
+![Manufacturing Orders](./docs/screenshots/07-manufacturing-orders.png)
+Dashboard menampilkan daftar manufacturing orders dengan status QC.
+
+**2. QC Checks List View**
+![QC Checks List](./docs/screenshots/02-qc-checks-list.png)
+Interface untuk melihat dan mengelola daftar QC checks.
+
+**3. QC Checks Form**
+![QC Checks Form](./docs/screenshots/03-qc-checks-form.png)
+Form input untuk pencatatan hasil inspeksi QC (visual check, motor test, noise level).
+
+### QC Gatekeeper Validation
+
+**4. Serial Number Requirement**
+![QC Gatekeeper - Serial Number](./docs/screenshots/04-qc-gatekeeper-serial-number.png)
+Error message ketika mencoba menyelesaikan MO tanpa serial number.
+
+**5. QC Inspection Requirement**
+![QC Gatekeeper - No QC Inspection](./docs/screenshots/05-qc-gatekeeper-no-qc-inspection.png)
+Validasi yang mencegah penyelesaian MO tanpa QC check record.
+
+### Warranty Management
+
+**6. Warranty Form**
+![Warranty Form](./docs/screenshots/06-warranties-form.png)
+Warranty card dengan state machine (Draft → Active → Expired/Voided).
+
+### Dashboard & Monitoring
+
+**7. OWL Warranty Dashboard**
+![OWL Dashboard](./docs/screenshots/01-owl-dashboard.png)
+Real-time dashboard untuk monitoring warranty status dan metrics.
+
+---
+
 ## Business Context
 
 | Challenge                        | Solution                                                                                  |
